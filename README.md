@@ -1,13 +1,31 @@
 # GNPy Pydantic models
 
-Pydantic v2 models for the public JSON inputs and JSON/CSV outputs of
-[GNPy 3.0.1](https://github.com/Telecominfraproject/oopt-gnpy/tree/v3.0.1).
+Pydantic v2 models for LLM, AI agent and FastAPI endpoints to interface with the public JSON inputs and JSON/CSV outputs of
+[GNPy 3.0.1](https://github.com/Telecominfraproject/oopt-gnpy/tree/v3.0.1) 
 GNPy is not required to use the models.
 
 ```powershell
 python -m pip install .
 ```
 
+
+## Why use?
+
+| Capability                          | Raw GNPy Inputs (`json_io` / raw JSON)                                                                                   | Pydantic Wrapper                                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Tool Schema Generation**          | None. You have to manually write JSON schemas or stuff massive example JSONs into the system prompt.                     | **Automatic.** `.model_json_schema()` gives the LLM exact types, enums, and `Field(description=...)` docstrings.                                             |
+| **Self-Correction Loops**           | Cryptic Python `KeyError`s or `TypeError`s deep inside `json_io.py` that confuse the agent.                              | **Structured `ValidationError`s** tell the LLM the exact path (e.g., `elements[2].params.length`) and why it failed so it can self-correct on the next turn. |
+| **Token Efficiency**                | Raw GNPy topologies and `eqpt_config.json` files are verbose, full of boilerplate fields an LLM shouldn't have to guess. | **Simplified Agent DTOs.** You can expose a clean, minimal Pydantic schema to the LLM and let Python code fill in default equipment parameters.              |
+| **Unit & Hallucination Guardrails** | An LLM might pass `80` (assuming km) instead of `80000` (meters), silently ruining GSNR calculations.                    | Field validators and descriptions (`description="Fiber length in meters, e.g. 80000 for 80 km"`) catch unit hallucinations before simulation runs.           |
+Instead of letting an LLM generate raw GNPy JSON files directly, expose **task-specific Pydantic tool schemas**:
+
+1. **Create a "Simplified Intent" Schema:** Define Pydantic models for what the agent actually needs to decide (e.g., `AddSpanRequest` with `length_km: float`, `fiber_type: Literal["SSMF", "NZDSF"]`, `target_gain_db: float`).
+2. **Enrich with `Field(description=...)`:** Put domain context directly in the Pydantic fields (units, valid ranges, typical values) since LLMs read schema descriptions when constructing tool calls.
+3. **Map to GNPy Internally:** Inside your Python tool function, convert the validated Pydantic model into GNPy’s verbose `topology` / `eqpt_config` dictionaries, run the simulation, and return a clean Pydantic `SimulationResult` (e.g., `gsnr_db`, `osnr_db`, `margin_db`, `warnings`).
+
+==Replacing GNPy’s custom dictionary parsing and standard classes with **[Pydantic](https://pydantic.dev/docs/validation/latest/get-started/) **models offers major benefits for input validation, FastAPI integration, and maintainability**==.
+
+Currently, core [GNPy](https://github.com/telecominfraproject/oopt-gnpy) relies on manual JSON/XLS parsing (`gnpy/tools/json_io.py`), plain Python classes/dataclasses for network elements (`gnpy/core/elements.py`), and separate [libyang bindings](https://gnpy.readthedocs.io/en/master/about-project.html) (`oopt-gnpy-libyang`) when strict YANG schema validation is needed.
 ## Design
 
 An optical-planning agent has to read and write GNPy's public files: topology, equipment, amplifier configuration, simulation parameters, spectrum, service requests, and results. Agent frameworks take a JSON Schema for each tool. These models are that schema, so the agent does not need a hand-written schema or a full example file in the prompt. Solvers and in-memory element objects stay in GNPy.
