@@ -17,6 +17,8 @@ python -m pip install .
 | **Self-Correction Loops**           | Cryptic Python `KeyError`s or `TypeError`s deep inside `json_io.py` that confuse the agent.                              | **Structured `ValidationError`s** tell the LLM the exact path (e.g., `elements[2].params.length`) and why it failed so it can self-correct on the next turn. |
 | **Token Efficiency**                | Raw GNPy topologies and `eqpt_config.json` files are verbose, full of boilerplate fields an LLM shouldn't have to guess. | **Simplified Agent DTOs.** You can expose a clean, minimal Pydantic schema to the LLM and let Python code fill in default equipment parameters.              |
 | **Unit & Hallucination Guardrails** | An LLM might pass `80` (assuming km) instead of `80000` (meters), silently ruining GSNR calculations.                    | Field validators and descriptions (`description="Fiber length in meters, e.g. 80000 for 80 km"`) catch unit hallucinations before simulation runs.           |
+
+
 Instead of letting an LLM generate raw GNPy JSON files directly, expose **task-specific Pydantic tool schemas**:
 
 1. **Create a "Simplified Intent" Schema:** Define Pydantic models for what the agent actually needs to decide (e.g., `AddSpanRequest` with `length_km: float`, `fiber_type: Literal["SSMF", "NZDSF"]`, `target_gain_db: float`).
