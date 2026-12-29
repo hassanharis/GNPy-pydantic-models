@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gnpy-pydantic-models"
+version = "0.1.0"
+description = "Pydantic models for the public GNPy 3.0.1 file formats"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.11,<3"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<9"]
+upstream = ["gnpy==3.0.1"]
+
+[tool.setuptools.packages.find]
+include = ["gnpy_pydantic_models*"]
+
+[tool.setuptools.package-data]
+gnpy_pydantic_models = ["py.typed"]
