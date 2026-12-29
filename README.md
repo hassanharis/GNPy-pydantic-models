@@ -8,6 +8,19 @@ GNPy is not required to use the models.
 python -m pip install .
 ```
 
+## Design
+
+An optical-planning agent has to read and write GNPy's public files: topology, equipment, amplifier configuration, simulation parameters, spectrum, service requests, and results. Agent frameworks take a JSON Schema for each tool. These models are that schema, so the agent does not need a hand-written schema or a full example file in the prompt. Solvers and in-memory element objects stay in GNPy.
+
+| What an agent needs | What these models supply |
+| --- | --- |
+| A tool schema | `model_json_schema()` emits types, enums, and the field descriptions in this package. |
+| A correction it can apply | `ValidationError` names the failing location, such as `elements[2].params.length`, and the reason. |
+| A smaller tool than a full topology | The models match GNPy's documents. Give the agent an intent model for the decision it is making (length, fiber type, target gain) and map that onto `Topology`, `EquipmentLibrary`, `SimulationParams`, and `ServiceRequests`. |
+| Units written into the schema | Names and descriptions carry the unit (`length_km`, `length_units` of `km` or `m`, `lineic_att_db_per_km`). `length` must be positive. |
+
+The same models cover the files GNPy writes back. A tool can return `Responses` or a `PathResultRow` as structured output.
+
 ## JSON files
 
 | File | Legacy model | YANG JSON model |
